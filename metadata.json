@@ -1,0 +1,6 @@
+{
+  "name": "Islamic Time BD",
+  "description": "A complete year-round Islamic events and Hijri calendar platform for Bangladesh Standard Time (BST), featuring bilingual Bengali and English names, live countdowns, recurring Sunnah observances, and transparent moon-sighting status.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
