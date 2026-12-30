@@ -3,11 +3,12 @@ import { toBengaliDigits } from '../lib/bstTime';
 
 interface CountdownClockProps {
   parts: CountdownParts;
-  variant?: 'hero' | 'compact' | 'drawer';
+  variant?: 'hero' | 'minorHero' | 'compact' | 'drawer';
   lang: LanguageMode;
   startsAtMaghrib?: boolean;
   maghribTimeEn?: string;
   maghribTimeBn?: string;
+  accentColor?: string;
 }
 
 export function CountdownClock({
@@ -17,6 +18,7 @@ export function CountdownClock({
   startsAtMaghrib,
   maghribTimeEn,
   maghribTimeBn,
+  accentColor = '#E8C982',
 }: CountdownClockProps) {
   const isBnOnly = lang === 'bn';
   const fmt = (n: number, pad = 2) => {
@@ -34,15 +36,20 @@ export function CountdownClock({
 
   if (parts.isOngoing) {
     return (
-      <div className="inline-flex items-center gap-2 text-[#0F4C3A]">
-        <span className="text-xs font-semibold tracking-wide">
+      <div className="inline-flex items-center gap-2">
+        <span
+          className={`text-xs sm:text-sm font-semibold tracking-wide ${
+            variant === 'hero' || variant === 'minorHero' ? 'text-white' : 'text-[#0F4C3A]'
+          }`}
+        >
           {isBnOnly ? 'আজ চলমান (BST)' : 'Ongoing Today (BST)'}
         </span>
       </div>
     );
   }
 
-  if (variant === 'hero') {
+  if (variant === 'hero' || variant === 'minorHero') {
+    const isMinor = variant === 'minorHero';
     const units = [
       { value: fmt(parts.days, parts.days >= 100 ? 3 : 2), labelEn: 'Days', labelBn: 'দিন' },
       { value: fmt(parts.hours), labelEn: 'Hours', labelBn: 'ঘণ্টা' },
@@ -51,13 +58,18 @@ export function CountdownClock({
     ];
     return (
       <div>
-        <div className="grid grid-cols-4 gap-3 sm:gap-6">
+        <div className={`grid grid-cols-4 ${isMinor ? 'gap-2.5 sm:gap-5' : 'gap-3 sm:gap-6'}`}>
           {units.map((u) => (
             <div
               key={u.labelEn}
-              className="border-t border-white/30 pt-3 text-left"
+              className="border-t pt-3 text-left"
+              style={{ borderColor: `${accentColor}66` }}
             >
-              <div className="font-mono text-2xl sm:text-4xl lg:text-5xl font-medium tracking-tight text-white tabular-nums leading-none">
+              <div
+                className={`font-mono font-medium tracking-tight text-white tabular-nums leading-none ${
+                  isMinor ? 'text-xl sm:text-3xl lg:text-4xl' : 'text-2xl sm:text-4xl lg:text-5xl'
+                }`}
+              >
                 {u.value}
               </div>
               <div className="mt-1.5 text-[11px] sm:text-xs text-white/80 tracking-wide">

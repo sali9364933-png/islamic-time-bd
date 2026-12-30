@@ -84,18 +84,25 @@ export default function App() {
       .slice(0, 8);
   }, [annualUpcoming, recurringUpcoming, nextMajorEvent.uid, dayBucket]);
 
-  // All upcoming Islamic occasions ordered chronologically for the large hero countdown slider
-  const heroSlides = useMemo(() => {
-    const activeAnnual = annualUpcoming.filter((e) => e.endUtcMs > nowUtcMs);
-    const activeRecurring = recurringUpcoming
-      .filter((e) => e.endUtcMs > nowUtcMs && (e.recurrenceKind === 'ayyam_al_beed' || e.recurrenceKind === 'monday_thursday' || e.recurrenceKind === 'jumuah'))
-      .slice(0, 4);
-
-    // Deduplicate against nextMajorEvent and place nextMajorEvent first so landing always shows the next major occasion
-    const merged = [...activeAnnual, ...activeRecurring].sort((a, b) => a.targetUtcMs - b.targetUtcMs);
-    const others = merged.filter((e) => e.uid !== nextMajorEvent.uid);
+  // Slide Bar 1: Major Islamic Events (Ramadan, Eid al-Fitr, Eid al-Adha, Arafah, Special Nights, Ashura, New Year, etc.)
+  const majorSlides = useMemo(() => {
+    const activeMajor = annualUpcoming
+      .filter((e) => e.endUtcMs > nowUtcMs && e.significance === 'major')
+      .sort((a, b) => a.targetUtcMs - b.targetUtcMs);
+    const others = activeMajor.filter((e) => e.uid !== nextMajorEvent.uid);
     return [nextMajorEvent, ...others];
-  }, [annualUpcoming, recurringUpcoming, nextMajorEvent, dayBucket]);
+  }, [annualUpcoming, nextMajorEvent, dayBucket]);
+
+  // Slide Bar 2: Minor & Recurring Islamic Observances (Mon/Thu, Ayyam al-Beed, Jumu'ah, Month Starts, Minor Annual)
+  const minorSlides = useMemo(() => {
+    const activeMinorAnnual = annualUpcoming.filter(
+      (e) => e.endUtcMs > nowUtcMs && e.significance === 'minor'
+    );
+    const soonRecurring = recurringUpcoming.filter((e) => e.endUtcMs > nowUtcMs).slice(0, 8);
+    return [...soonRecurring, ...activeMinorAnnual]
+      .sort((a, b) => a.targetUtcMs - b.targetUtcMs)
+      .slice(0, 20);
+  }, [annualUpcoming, recurringUpcoming, dayBucket]);
 
   const handleNavigate = (tab: ActiveTab) => {
     setActiveTab(tab);
@@ -131,7 +138,8 @@ export default function App() {
             nowUtcMs={nowUtcMs}
             lang={lang}
             onChangeLang={handleChangeLang}
-            heroSlides={heroSlides}
+            majorSlides={majorSlides}
+            minorSlides={minorSlides}
             upcomingTimeline={upcomingTimeline}
             onSelectEvent={setInspectedEvent}
             onNavigate={handleNavigate}

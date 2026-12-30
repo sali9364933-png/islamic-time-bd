@@ -1,5 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
-import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { LanguageMode, ResolvedEvent } from '../types/islamic';
 import { CATEGORY_MAP } from '../data/islamicEvents';
 import {
@@ -31,55 +30,36 @@ import {
   HIJRI_MONTHS,
 } from '../lib/hijriCalendar';
 import { CountdownClock } from './CountdownClock';
+import { CountdownSliderSection } from './CountdownSliderSection';
 import { ActiveTab } from './Header';
 
 interface HomeViewProps {
   nowUtcMs: number;
   lang: LanguageMode;
   onChangeLang: (mode: LanguageMode) => void;
-  heroSlides: ResolvedEvent[];
+  majorSlides: ResolvedEvent[];
+  minorSlides: ResolvedEvent[];
   upcomingTimeline: ResolvedEvent[];
   onSelectEvent: (event: ResolvedEvent) => void;
   onNavigate: (tab: ActiveTab) => void;
   onOpenMonth: (hijriYear: number, hijriMonth: number) => void;
 }
 
-const HERO_IMAGE = '/src/assets/images/hero_crescent_dawn_1798538903388.jpg';
 const ALMANAC_IMAGE = '/src/assets/images/almanac_manuscript_1798538905829.jpg';
 const COURTYARD_IMAGE = '/src/assets/images/mosque_courtyard_1798538905125.jpg';
 const ARCH_IMAGE = '/src/assets/images/twilight_crescent_arch_1798538906231.jpg';
-
-function shortSlideLabel(title: string): string {
-  return title
-    .replace(/\s*\(.*?\)\s*/g, '')
-    .replace(/^Odd Night — Seeking\s+/i, '')
-    .replace(/^Start of Sacred Month of\s+/i, '')
-    .replace(/^Start of\s+/i, '')
-    .replace(/^First Day of\s+/i, '')
-    .replace(/^Day of the\s+/i, '')
-    .replace(/^Day of\s+/i, '')
-    .trim();
-}
 
 export function HomeView({
   nowUtcMs,
   lang,
   onChangeLang,
-  heroSlides,
+  majorSlides,
+  minorSlides,
   upcomingTimeline,
   onSelectEvent,
   onNavigate,
   onOpenMonth,
 }: HomeViewProps) {
-  const [activeIndex, setActiveIndex] = useState(0);
-  const trackRef = useRef<HTMLDivElement | null>(null);
-  const chipRefs = useRef<(HTMLButtonElement | null)[]>([]);
-  const isProgrammaticScroll = useRef(false);
-
-  const safeIndex = Math.min(activeIndex, Math.max(0, heroSlides.length - 1));
-  const totalSlides = heroSlides.length;
-  const progressPct = totalSlides > 1 ? (safeIndex / (totalSlides - 1)) * 100 : 100;
-
   const todayGreg = getTodayBst();
   const bstParts = getBstParts(nowUtcMs);
   const todaySolar = getDhakaSolarTimes(todayGreg);
@@ -88,258 +68,20 @@ export function HomeView({
   const tonightHijri = isAfterMaghrib ? gregorianToHijri(addGregorianDays(todayGreg, 1)) : todayHijri;
   const todayWeekday = getGregorianWeekday(todayGreg);
 
-  const goToSlide = (nextIdx: number) => {
-    const clamped = Math.max(0, Math.min(totalSlides - 1, nextIdx));
-    setActiveIndex(clamped);
-    const el = trackRef.current;
-    if (el) {
-      isProgrammaticScroll.current = true;
-      el.scrollTo({ left: clamped * el.clientWidth, behavior: 'smooth' });
-      window.setTimeout(() => {
-        isProgrammaticScroll.current = false;
-      }, 380);
-    }
-  };
-
-  // Sync active dot/slider when user swipes horizontally on touch screens
-  const handleTrackScroll = () => {
-    if (isProgrammaticScroll.current) return;
-    const el = trackRef.current;
-    if (!el || el.clientWidth === 0) return;
-    const idx = Math.round(el.scrollLeft / el.clientWidth);
-    if (idx !== activeIndex && idx >= 0 && idx < totalSlides) {
-      setActiveIndex(idx);
-    }
-  };
-
-  // Keep active quick-jump label gently scrolled into view
-  useEffect(() => {
-    const chip = chipRefs.current[safeIndex];
-    if (chip) {
-      chip.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
-    }
-  }, [safeIndex]);
-
-  // Keep slide position aligned if window resizes
-  useEffect(() => {
-    const onResize = () => {
-      const el = trackRef.current;
-      if (el) {
-        el.scrollLeft = safeIndex * el.clientWidth;
-      }
-    };
-    window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
-  }, [safeIndex]);
-
   return (
     <main>
-      {/* Hero Countdown Slider: Shows ALL upcoming Islamic countdowns in large display style */}
-      <section
-        className="relative w-full overflow-hidden bg-[#1D2B27]"
-        aria-label="Upcoming Islamic occasions countdown slider"
-      >
-        {/* Fixed serene dawn mosque photography backdrop */}
-        <div className="absolute inset-0 bg-gradient-to-br from-[#233831] via-[#1B2624] to-[#121917]" />
-        <img
-          src={HERO_IMAGE}
-          alt="Serene pre-dawn mosque skyline in Bengal reflected in still water beneath a crescent moon"
-          referrerPolicy="no-referrer"
-          className="absolute inset-0 w-full h-full object-cover object-center opacity-85"
+      {/* Slide Bar 1: Major Islamic Events (Ramadan, Eid, Hajj, Special Nights, Ashura, New Year) */}
+      <section aria-label="Major Islamic Events Slider">
+        <CountdownSliderSection
+          slides={majorSlides}
+          nowUtcMs={nowUtcMs}
+          lang={lang}
+          variant="major"
+          sectionLabelEn="Major Events"
+          sectionLabelBn="বড় উপলক্ষসমূহ"
+          onSelectEvent={onSelectEvent}
+          onNavigate={onNavigate}
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#0F1715]/95 via-[#0F1715]/60 to-[#0F1715]/32" />
-
-        {/* Swipeable Full-Width Slides */}
-        <div
-          ref={trackRef}
-          onScroll={handleTrackScroll}
-          className="relative z-10 flex w-full overflow-x-auto snap-x snap-mandatory scroll-smooth no-scrollbar"
-        >
-          {heroSlides.map((slide, idx) => {
-            const slideCountdown = computeCountdown(
-              slide.targetUtcMs,
-              slide.endUtcMs,
-              nowUtcMs
-            );
-            const slideCategory = CATEGORY_MAP[slide.category];
-            const isFirst = idx === 0;
-
-            return (
-              <div
-                key={slide.uid}
-                className="w-full shrink-0 snap-center flex items-end min-h-[470px] sm:min-h-[520px]"
-              >
-                <div className="w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-14 sm:pt-20 pb-8 sm:pb-10">
-                  <div className="max-w-3xl">
-                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs sm:text-sm text-white/85">
-                      <span>
-                        {isFirst
-                          ? lang === 'bn'
-                            ? 'পরবর্তী প্রধান ইসলামি উপলক্ষ'
-                            : 'Next Upcoming Islamic Occasion'
-                          : lang === 'bn'
-                          ? `আসন্ন উপলক্ষ (${toBengaliDigits(idx + 1)}/${toBengaliDigits(totalSlides)})`
-                          : `Upcoming (${idx + 1} of ${totalSlides})`}
-                      </span>
-                      <span aria-hidden="true">·</span>
-                      <span>{lang === 'bn' ? slideCategory.nameBn : slideCategory.nameEn}</span>
-                      <span aria-hidden="true">·</span>
-                      <span className="text-white font-medium">
-                        {lang === 'bn' ? slide.statusLabelBn : slide.statusLabelEn}
-                      </span>
-                    </div>
-
-                    {lang !== 'bn' &&
-                      (isFirst ? (
-                        <h1 className="mt-3 sm:mt-4 font-display text-[2.2rem] sm:text-5xl lg:text-6xl font-semibold text-white leading-[1.08] tracking-tight balance">
-                          {slide.titleEn}
-                        </h1>
-                      ) : (
-                        <h2 className="mt-3 sm:mt-4 font-display text-[2.2rem] sm:text-5xl lg:text-6xl font-semibold text-white leading-[1.08] tracking-tight balance">
-                          {slide.titleEn}
-                        </h2>
-                      ))}
-                    {lang !== 'en' && (
-                      <p
-                        className={`bn-display text-white/95 leading-snug ${
-                          lang === 'bn'
-                            ? 'mt-3 sm:mt-4 text-[2rem] sm:text-5xl font-semibold'
-                            : 'mt-2 text-2xl sm:text-3xl font-medium'
-                        }`}
-                      >
-                        {slide.titleBn}
-                      </p>
-                    )}
-
-                    <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-white/90">
-                      <span>
-                        {lang === 'bn'
-                          ? formatHijriRangeBn(slide.hijri, slide.hijriEnd)
-                          : formatHijriRangeEn(slide.hijri, slide.hijriEnd)}
-                      </span>
-                      <span aria-hidden="true" className="text-white/50">·</span>
-                      <span>
-                        {slide.startsAtMaghrib && slide.eveningStartGregorian
-                          ? lang === 'bn'
-                            ? `দিবাগত রাত: ${WEEKDAYS_BN[getGregorianWeekday(slide.eveningStartGregorian)]}, ${formatGregorianBn(slide.eveningStartGregorian)} (মাগরিব ${slide.maghribTimeBn}) · দিন: ${formatGregorianBn(slide.gregorian)}`
-                            : `Begins eve of ${WEEKDAYS_EN[getGregorianWeekday(slide.eveningStartGregorian)]}, ${formatGregorianEn(slide.eveningStartGregorian, true)} (${slide.maghribTimeEn} BST) · Day: ${formatGregorianEn(slide.gregorian, true)}`
-                          : lang === 'bn'
-                          ? formatGregorianRangeBn(slide.gregorian, slide.gregorianEnd)
-                          : formatGregorianRangeEn(slide.gregorian, slide.gregorianEnd)}
-                      </span>
-                    </div>
-
-                    {/* Big Live BST Countdown */}
-                    <div className="mt-7 sm:mt-8 max-w-xl">
-                      <CountdownClock
-                        parts={slideCountdown}
-                        variant="hero"
-                        lang={lang}
-                        startsAtMaghrib={slide.startsAtMaghrib}
-                        maghribTimeEn={slide.maghribTimeEn}
-                        maghribTimeBn={slide.maghribTimeBn}
-                      />
-                    </div>
-
-                    <div className="mt-7 sm:mt-8 flex flex-wrap items-center gap-4">
-                      <button
-                        type="button"
-                        onClick={() => onSelectEvent(slide)}
-                        className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium bg-white text-[#1A1D1B] hover:bg-[#F0EFE9] rounded-md transition-colors cursor-pointer whitespace-nowrap"
-                      >
-                        <span>{lang === 'bn' ? 'বিস্তারিত ও মতামত নোট' : 'View details & sighting notes'}</span>
-                        <ArrowRight className="w-4 h-4" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => onNavigate('calendar')}
-                        className="inline-flex items-center gap-1.5 text-sm font-medium text-white underline underline-offset-4 hover:text-white/80 transition-colors cursor-pointer whitespace-nowrap"
-                      >
-                        <span>{lang === 'bn' ? 'পূর্ণাঙ্গ হিজরি বর্ষপঞ্জি' : 'Explore 12-month Hijri calendar'}</span>
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-
-        {/* Interactive Slide Bar & Quick Event Switcher */}
-        <div className="relative z-10 border-t border-white/15 bg-[#0F1715]/60 backdrop-blur-[2px]">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-4 space-y-3">
-            {/* Scrubber Slide Bar Row */}
-            <div className="flex items-center gap-3 sm:gap-4">
-              <button
-                type="button"
-                onClick={() => goToSlide(safeIndex - 1)}
-                disabled={safeIndex === 0}
-                aria-label="Previous countdown"
-                className="w-9 h-9 inline-flex items-center justify-center rounded-md border border-white/25 text-white hover:bg-white/15 disabled:opacity-35 disabled:cursor-not-allowed transition-colors shrink-0 cursor-pointer"
-              >
-                <ChevronLeft className="w-4 h-4" />
-              </button>
-
-              <div className="flex-1 flex items-center gap-3">
-                <input
-                  type="range"
-                  min={0}
-                  max={Math.max(0, totalSlides - 1)}
-                  step={1}
-                  value={safeIndex}
-                  onChange={(e) => goToSlide(Number(e.target.value))}
-                  aria-label="Slide through all upcoming Islamic countdowns"
-                  className="hero-slider w-full"
-                  style={{
-                    background: `linear-gradient(to right, #FFFFFF ${progressPct}%, rgba(255,255,255,0.28) ${progressPct}%)`,
-                  }}
-                />
-                <span className="font-mono text-xs text-white/90 tabular-nums whitespace-nowrap shrink-0">
-                  {lang === 'bn'
-                    ? `${toBengaliDigits(String(safeIndex + 1).padStart(2, '0'))} / ${toBengaliDigits(totalSlides)}`
-                    : `${String(safeIndex + 1).padStart(2, '0')} / ${totalSlides}`}
-                </span>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => goToSlide(safeIndex + 1)}
-                disabled={safeIndex >= totalSlides - 1}
-                aria-label="Next countdown"
-                className="w-9 h-9 inline-flex items-center justify-center rounded-md border border-white/25 text-white hover:bg-white/15 disabled:opacity-35 disabled:cursor-not-allowed transition-colors shrink-0 cursor-pointer"
-              >
-                <ChevronRight className="w-4 h-4" />
-              </button>
-            </div>
-
-            {/* Scrollable Quick-Jump Event Strip */}
-            <div className="flex items-center gap-5 overflow-x-auto no-scrollbar pb-0.5">
-              {heroSlides.map((slide, idx) => {
-                const isActive = idx === safeIndex;
-                return (
-                  <button
-                    key={slide.uid}
-                    ref={(el) => {
-                      chipRefs.current[idx] = el;
-                    }}
-                    type="button"
-                    onClick={() => goToSlide(idx)}
-                    className={`relative py-1 text-xs sm:text-sm whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
-                      isActive
-                        ? 'text-white font-semibold'
-                        : 'text-white/65 hover:text-white'
-                    }`}
-                  >
-                    {lang === 'bn' ? shortSlideLabel(slide.titleBn) : shortSlideLabel(slide.titleEn)}
-                    {isActive && (
-                      <span className="absolute left-0 right-0 bottom-0 h-[1.5px] bg-white" />
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </div>
       </section>
 
       {/* Operational Utility Strip: Today in BST + Language Selector */}
@@ -396,6 +138,43 @@ export function HomeView({
             ))}
           </div>
         </div>
+      </section>
+
+      {/* Slide Bar 2: Minor, Recurring & Sunnah Events (Mon/Thu, Ayyam al-Beed, Jumu'ah, Historical, Monthly) */}
+      <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 sm:pt-16">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-5">
+          <div>
+            <h2 className="font-display text-3xl sm:text-4xl font-semibold text-[#1A1D1B] balance">
+              {lang === 'bn'
+                ? 'ছোট ও নিয়মিত ইসলামি উপলক্ষসমূহ'
+                : 'Minor & Recurring Observances'}
+            </h2>
+            <p className="mt-1 text-sm text-[#565B57] max-w-2xl">
+              {lang === 'bn'
+                ? 'সোমবার ও বৃহস্পতিবারের রোজা, আইয়্যামে বীয, জুমুআহ, নতুন মাসের সূচনা এবং ছোট ঐতিহাসিক ও সাংস্কৃতিক উপলক্ষগুলোর আলাদা থিমভিত্তিক স্লাইড বার।'
+                : 'Slide through weekly Sunnah fasts, Ayyam al-Beed, Jumu’ah, new Hijri month starts, historical dates, and cultural observances—each with its own theme and live countdown.'}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => onNavigate('recurring')}
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-[#0F4C3A] hover:text-[#0B3B2D] whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <span>{lang === 'bn' ? 'পূর্ণ তালিকা' : 'Full recurring schedule'}</span>
+            <ArrowRight className="w-4 h-4" />
+          </button>
+        </div>
+
+        <CountdownSliderSection
+          slides={minorSlides}
+          nowUtcMs={nowUtcMs}
+          lang={lang}
+          variant="minor"
+          sectionLabelEn="Minor & Recurring"
+          sectionLabelBn="ছোট ও নিয়মিত"
+          onSelectEvent={onSelectEvent}
+          onNavigate={onNavigate}
+        />
       </section>
 
       {/* Immediate Upcoming Events & Live Individual Countdowns */}
