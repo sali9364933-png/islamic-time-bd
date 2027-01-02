@@ -55,6 +55,21 @@
   font-family: "Noto Serif Bengali", "Cormorant Garamond", serif;
 }
 
+.quran-arabic {
+  font-family: "Amiri", "Traditional Arabic", "Scheherazade New", serif;
+  direction: rtl;
+  text-align: right;
+  line-height: 2.35;
+  word-spacing: 0.06em;
+}
+
+.quran-bismillah {
+  font-family: "Amiri", "Traditional Arabic", serif;
+  direction: rtl;
+  text-align: center;
+  line-height: 2;
+}
+
 /* Hide scrollbars cleanly on touch-swipeable carousel strips */
 .no-scrollbar::-webkit-scrollbar {
   display: none;

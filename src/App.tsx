@@ -13,6 +13,7 @@ import { YearCalendarView } from './components/YearCalendarView';
 import { EventsExplorerView } from './components/EventsExplorerView';
 import { RecurringView } from './components/RecurringView';
 import { TraditionsView } from './components/TraditionsView';
+import { QuranView } from './components/QuranView';
 import { EventDetailDrawer } from './components/EventDetailDrawer';
 
 const LANG_STORAGE_KEY = 'islamic-time-bd-lang';
@@ -84,7 +85,44 @@ export default function App() {
       .slice(0, 8);
   }, [annualUpcoming, recurringUpcoming, nextMajorEvent.uid, dayBucket]);
 
-  // Slide Bar 1: Major Islamic Events (Ramadan, Eid al-Fitr, Eid al-Adha, Arafah, Special Nights, Ashura, New Year, etc.)
+  // Dedicated Slide Bar: রোজা ও রমজান (Ramadan & Fasting only)
+  const ramadanSlides = useMemo(() => {
+    const ids = new Set([
+      'ramadan-start',
+      'battle-of-badr',
+      'conquest-of-makkah',
+      'laylatul-qadr-21',
+      'laylatul-qadr-23',
+      'laylatul-qadr-25',
+      'jumuatul-wida-note',
+      'laylatul-qadr-27',
+      'laylatul-qadr-29',
+      'six-days-shawwal',
+      'tasua-ashura',
+      'day-of-ashura',
+      'ashura-eleventh',
+    ]);
+    return annualUpcoming
+      .filter((e) => e.endUtcMs > nowUtcMs && ids.has(e.templateId))
+      .sort((a, b) => a.targetUtcMs - b.targetUtcMs);
+  }, [annualUpcoming, dayBucket]);
+
+  // Dedicated Slide Bar: ঈদ ও আনন্দ উৎসব (Eid al-Fitr, Eid al-Adha, Arafah & Hajj only)
+  const eidSlides = useMemo(() => {
+    const ids = new Set([
+      'eid-al-fitr',
+      'first-ten-dhul-hijjah',
+      'day-of-tarwiyah',
+      'day-of-arafah',
+      'eid-al-adha',
+      'days-of-tashriq',
+    ]);
+    return annualUpcoming
+      .filter((e) => e.endUtcMs > nowUtcMs && ids.has(e.templateId))
+      .sort((a, b) => a.targetUtcMs - b.targetUtcMs);
+  }, [annualUpcoming, dayBucket]);
+
+  // Top Hero Slider: Starts automatically on the next upcoming major Islamic occasion
   const majorSlides = useMemo(() => {
     const activeMajor = annualUpcoming
       .filter((e) => e.endUtcMs > nowUtcMs && e.significance === 'major')
@@ -93,15 +131,30 @@ export default function App() {
     return [nextMajorEvent, ...others];
   }, [annualUpcoming, nextMajorEvent, dayBucket]);
 
-  // Slide Bar 2: Minor & Recurring Islamic Observances (Mon/Thu, Ayyam al-Beed, Jumu'ah, Month Starts, Minor Annual)
+  // Minor & Recurring Slide Bar: Mon/Thu, Ayyam al-Beed, Jumu'ah, Month Starts & Minor Historical/Cultural
   const minorSlides = useMemo(() => {
+    const excludeFromMinor = new Set([
+      'six-days-shawwal',
+      'tasua-ashura',
+      'ashura-eleventh',
+      'laylatul-qadr-23',
+      'laylatul-qadr-25',
+      'laylatul-qadr-29',
+      'day-of-tarwiyah',
+      'days-of-tashriq',
+      'conquest-of-makkah',
+      'jumuatul-wida-note',
+    ]);
     const activeMinorAnnual = annualUpcoming.filter(
-      (e) => e.endUtcMs > nowUtcMs && e.significance === 'minor'
+      (e) =>
+        e.endUtcMs > nowUtcMs &&
+        e.significance === 'minor' &&
+        !excludeFromMinor.has(e.templateId)
     );
-    const soonRecurring = recurringUpcoming.filter((e) => e.endUtcMs > nowUtcMs).slice(0, 8);
+    const soonRecurring = recurringUpcoming.filter((e) => e.endUtcMs > nowUtcMs).slice(0, 9);
     return [...soonRecurring, ...activeMinorAnnual]
       .sort((a, b) => a.targetUtcMs - b.targetUtcMs)
-      .slice(0, 20);
+      .slice(0, 18);
   }, [annualUpcoming, recurringUpcoming, dayBucket]);
 
   const handleNavigate = (tab: ActiveTab) => {
@@ -128,6 +181,7 @@ export default function App() {
     <div className="min-h-screen flex flex-col bg-[#F8F8F5] text-[#1A1D1B]">
       <Header
         activeTab={activeTab}
+        lang={lang}
         onNavigate={handleNavigate}
         onJumpToday={handleJumpToday}
       />
@@ -139,6 +193,8 @@ export default function App() {
             lang={lang}
             onChangeLang={handleChangeLang}
             majorSlides={majorSlides}
+            ramadanSlides={ramadanSlides}
+            eidSlides={eidSlides}
             minorSlides={minorSlides}
             upcomingTimeline={upcomingTimeline}
             onSelectEvent={setInspectedEvent}
@@ -183,6 +239,10 @@ export default function App() {
 
         {activeTab === 'traditions' && (
           <TraditionsView lang={lang} onChangeLang={handleChangeLang} />
+        )}
+
+        {activeTab === 'quran' && (
+          <QuranView lang={lang} onChangeLang={handleChangeLang} />
         )}
       </div>
 

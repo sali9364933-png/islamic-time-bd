@@ -1,4 +1,4 @@
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, BookOpen } from 'lucide-react';
 import { LanguageMode, ResolvedEvent } from '../types/islamic';
 import { CATEGORY_MAP } from '../data/islamicEvents';
 import {
@@ -38,6 +38,8 @@ interface HomeViewProps {
   lang: LanguageMode;
   onChangeLang: (mode: LanguageMode) => void;
   majorSlides: ResolvedEvent[];
+  ramadanSlides: ResolvedEvent[];
+  eidSlides: ResolvedEvent[];
   minorSlides: ResolvedEvent[];
   upcomingTimeline: ResolvedEvent[];
   onSelectEvent: (event: ResolvedEvent) => void;
@@ -54,6 +56,8 @@ export function HomeView({
   lang,
   onChangeLang,
   majorSlides,
+  ramadanSlides,
+  eidSlides,
   minorSlides,
   upcomingTimeline,
   onSelectEvent,
@@ -70,22 +74,85 @@ export function HomeView({
 
   return (
     <main>
-      {/* Slide Bar 1: Major Islamic Events (Ramadan, Eid, Hajj, Special Nights, Ashura, New Year) */}
-      <section aria-label="Major Islamic Events Slider">
-        <CountdownSliderSection
-          slides={majorSlides}
-          nowUtcMs={nowUtcMs}
-          lang={lang}
-          variant="major"
-          sectionLabelEn="Major Events"
-          sectionLabelBn="বড় উপলক্ষসমূহ"
-          onSelectEvent={onSelectEvent}
-          onNavigate={onNavigate}
-        />
+      {/* Top Priority: Dedicated Separated Slide Bars — রোজা (Roza / Ramadan) & ঈদ (Eid & Qurbani) */}
+      <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-7 sm:pt-10 pb-10 sm:pb-12">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-5">
+          <div>
+            <h1 className="font-display text-3xl sm:text-4xl lg:text-[2.75rem] font-semibold text-[#1A1D1B] leading-tight balance">
+              {lang === 'bn'
+                ? 'রোজা ও ঈদ — আলাদা থিমভিত্তিক স্লাইডার'
+                : 'Ramadan & Eid — Live Countdowns'}
+            </h1>
+            <p className="mt-1 text-sm text-[#565B57] max-w-2xl leading-relaxed">
+              {lang === 'bn'
+                ? 'মাহে রমজান ও রোজার জন্য আলাদা নৈশ লণ্ঠন থিম এবং ঈদুল ফিতর ও ঈদুল আজহার জন্য আলাদা ঈদ উৎসব থিম।'
+                : 'Roza (Ramadan, Laylatul Qadr & fasting) and Eid (Eid al-Fitr, Arafah & Eid al-Adha) each have their own slide bar and visual theme in BST.'}{' '}
+              <span className="inline-block bg-[#EBF2EE] text-[#0F4C3A] font-semibold px-2 py-0.5 rounded-sm">
+                This Website powered by Safiul Islam.
+              </span>
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => onNavigate('events')}
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-[#0F4C3A] hover:text-[#0B3B2D] whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <span>{lang === 'bn' ? 'সকল বিভাগ দেখুন' : 'Browse all categories'}</span>
+            <ArrowRight className="w-4 h-4" />
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
+          {/* Dedicated Roza / Ramadan Slider */}
+          <div className="flex flex-col">
+            <div className="flex items-baseline justify-between gap-2 mb-2.5">
+              <h2 className="font-display text-xl sm:text-2xl font-semibold text-[#1A1D1B]">
+                {lang === 'bn' ? 'রোজা ও রমজান' : 'Roza & Ramadan'}
+              </h2>
+              <span className="text-xs text-[#565B57]">
+                {lang === 'bn' ? 'রমজান, কদর ও নফল রোজা' : 'Fasting & Laylatul Qadr'}
+              </span>
+            </div>
+            <div className="flex-1">
+              <CountdownSliderSection
+                slides={ramadanSlides}
+                nowUtcMs={nowUtcMs}
+                lang={lang}
+                variant="split"
+                sectionLabelEn="Roza & Ramadan"
+                sectionLabelBn="রোজা ও রমজান"
+                onSelectEvent={onSelectEvent}
+              />
+            </div>
+          </div>
+
+          {/* Dedicated Eid Celebrations Slider */}
+          <div className="flex flex-col">
+            <div className="flex items-baseline justify-between gap-2 mb-2.5">
+              <h2 className="font-display text-xl sm:text-2xl font-semibold text-[#1A1D1B]">
+                {lang === 'bn' ? 'ঈদ ও কুরবানি' : 'Eid & Qurbani'}
+              </h2>
+              <span className="text-xs text-[#565B57]">
+                {lang === 'bn' ? 'ঈদুল ফিতর, আরাফা ও ঈদুল আজহা' : 'Eid al-Fitr, Arafah & Eid al-Adha'}
+              </span>
+            </div>
+            <div className="flex-1">
+              <CountdownSliderSection
+                slides={eidSlides}
+                nowUtcMs={nowUtcMs}
+                lang={lang}
+                variant="split"
+                sectionLabelEn="Eid & Qurbani"
+                sectionLabelBn="ঈদ ও কুরবানি"
+                onSelectEvent={onSelectEvent}
+              />
+            </div>
+          </div>
+        </div>
       </section>
 
       {/* Operational Utility Strip: Today in BST + Language Selector */}
-      <section className="border-b border-[#E0DDD3] bg-white">
+      <section className="border-y border-[#E0DDD3] bg-white">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
             <span className="font-mono font-medium text-[#0F4C3A] tabular-nums">
@@ -140,8 +207,68 @@ export function HomeView({
         </div>
       </section>
 
-      {/* Slide Bar 2: Minor, Recurring & Sunnah Events (Mon/Thu, Ayyam al-Beed, Jumu'ah, Historical, Monthly) */}
-      <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 sm:pt-16">
+      {/* Complete 30-Para Quran Sharif Entry Strip with Right-Side Reading Button */}
+      <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-8">
+        <div className="bg-white border border-[#E0DDD3] rounded-md px-5 py-5 sm:px-7 sm:py-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <div className="text-xs text-[#565B57] flex flex-wrap items-center gap-x-2">
+              <span className="text-[#0F4C3A] font-medium">
+                {lang === 'bn' ? 'আল-কুরআনুল কারীম' : 'Al-Quran Al-Kareem'}
+              </span>
+              <span aria-hidden="true">·</span>
+              <span>{lang === 'bn' ? 'সম্পূর্ণ ৩০ পারা ও ১১৪ সূরা' : 'Complete 30 Paras · 114 Surahs'}</span>
+            </div>
+            <h2 className="mt-1 font-display text-2xl sm:text-3xl font-semibold text-[#1A1D1B]">
+              {lang === 'bn'
+                ? '৩০ পারা সম্পূর্ণ কুরআন শরীফ'
+                : 'Read the Complete 30-Para Quran Sharif'}
+            </h2>
+            <p className="mt-1 text-sm text-[#565B57]">
+              {lang === 'bn'
+                ? 'স্পষ্ট উসমানি আরবি হরফ, বাংলা ও ইংরেজি অনুবাদ, আয়াত বুকমার্ক এবং খতম অগ্রগতি ট্র্যাকারসহ।'
+                : 'Uthmani Arabic script with Bengali & English translations, ayah bookmarks, and reading progress.'}
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => onNavigate('quran')}
+            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-medium text-white bg-[#0F4C3A] hover:bg-[#0B3B2D] rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer self-start sm:self-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#0F4C3A]"
+          >
+            <BookOpen className="w-4 h-4" />
+            <span>{lang === 'en' ? 'Read Quran' : 'কুরআন পড়ুন'}</span>
+          </button>
+        </div>
+      </section>
+
+      {/* Next Upcoming Major Islamic Occasion Slider */}
+      <section aria-label="Major Islamic Events Slider" className="pt-10 sm:pt-14">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 mb-4">
+          <h2 className="font-display text-3xl sm:text-4xl font-semibold text-[#1A1D1B] balance">
+            {lang === 'bn'
+              ? 'পরবর্তী প্রধান ইসলামি উপলক্ষসমূহ'
+              : 'All Major Upcoming Occasions'}
+          </h2>
+          <p className="mt-1 text-sm text-[#565B57]">
+            {lang === 'bn'
+              ? 'শবে মেরাজ, শবে বরাত, হিজরি নববর্ষ, আশুরা ও অন্যান্য প্রধান দিবসসমূহ।'
+              : 'Starting with the very next major Islamic occasion in Bangladesh Standard Time.'}
+          </p>
+        </div>
+        <CountdownSliderSection
+          slides={majorSlides}
+          nowUtcMs={nowUtcMs}
+          lang={lang}
+          variant="major"
+          sectionLabelEn="Major Events"
+          sectionLabelBn="বড় উপলক্ষসমূহ"
+          onSelectEvent={onSelectEvent}
+          onNavigate={onNavigate}
+        />
+      </section>
+
+      {/* Slide Bar 3: Minor, Recurring & Sunnah Events (Mon/Thu, Ayyam al-Beed, Jumu'ah, Historical, Monthly) */}
+      <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-14 sm:pt-18">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-5">
           <div>
             <h2 className="font-display text-3xl sm:text-4xl font-semibold text-[#1A1D1B] balance">

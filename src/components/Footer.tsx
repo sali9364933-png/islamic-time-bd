@@ -65,6 +65,15 @@ export function Footer({ onNavigate }: FooterProps) {
                   Recurring Sunnah Days
                 </button>
               </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('quran')}
+                  className="hover:text-[#0F4C3A] transition-colors cursor-pointer"
+                >
+                  30-Para Quran Sharif
+                </button>
+              </li>
             </ul>
           </div>
 
